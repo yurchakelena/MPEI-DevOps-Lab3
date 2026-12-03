@@ -40,6 +40,8 @@ services:
       }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"
     volumes:
       - ./index.html:/usr/share/nginx/html/index.html:ro
+      - ./analytics.html:/usr/share/nginx/html/analytics.html:ro
+      - ./create.html:/usr/share/nginx/html/create.html:ro
     ports:
       - "80:80"
     depends_on:

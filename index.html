@@ -2,156 +2,42 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <title>Сравнение событий по месяцам</title>
+    <title>Панель управления — Вариант 41</title>
     <style>
       body {
-        font-family: Arial, sans-serif;
+        font-family: "Segoe UI", sans-serif;
         margin: 30px;
-        background-color: #f4f4f9;
+        background-color: #f5f6fa;
       }
-      .container {
-        max-width: 600px;
-        background: white;
-        padding: 20px;
-        border-radius: 8px;
-        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      .wrapper {
+        max-width: 700px;
+        margin: 0 auto;
       }
-      select,
-      button {
-        padding: 10px;
-        font-size: 16px;
-        margin-bottom: 20px;
+      h1 {
+        text-align: center;
+        color: #353b48;
+        margin-bottom: 30px;
       }
-      table {
+      iframe {
         width: 100%;
-        border-collapse: collapse;
-        margin-top: 10px;
+        border: none;
+        height: 480px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
       }
-      th,
-      td {
-        border: 1px solid #ddd;
-        padding: 10px;
-        text-align: left;
-      }
-      th {
-        background-color: #f2f2f2;
-      }
-      .max-activity {
-        background-color: #d4edda !important;
-        font-weight: bold;
-        color: #155724;
-      }
-      .min-activity {
-        background-color: #f8d7da !important;
-        font-weight: bold;
-        color: #721c24;
+      .iframe-create {
+        height: 520px;
       }
     </style>
   </head>
   <body>
-    <div class="container">
-      <h2>Сравнение активности по месяцам (Вариант 41)</h2>
+    <div class="wrapper">
+      <h1>Управление городской афишей Москвы</h1>
 
-      <label for="yearSelect">Выберите год: </label>
-      <select id="yearSelect">
-        <option value="2026">2026</option>
-        <option value="2025">2025</option>
-        <option value="2024">2024</option>
-      </select>
-      <button onclick="loadAnalytics()">Рассчитать активность</button>
+      <iframe src="analytics.html"></iframe>
 
-      <div id="result"></div>
+      <iframe src="create.html" class="iframe-create"></iframe>
     </div>
-
-    <script>
-      async function loadAnalytics() {
-        const selectedYear = document.getElementById("yearSelect").value;
-        const resultDiv = document.getElementById("result");
-        resultDiv.innerHTML = "Загрузка данных из бэкенда...";
-
-        try {
-          const response = await fetch("/api/v1/events");
-          if (!response.ok) throw new Error("Ошибка при получении данных");
-
-          const rawData = await response.json();
-
-          let events = [];
-          if (Array.isArray(rawData)) {
-            events = rawData;
-          } else if (rawData && Array.isArray(rawData.items)) {
-            events = rawData.items;
-          } else if (rawData && typeof rawData === "object") {
-            const possibleArray = Object.values(rawData).find((val) =>
-              Array.isArray(val),
-            );
-            if (possibleArray) events = possibleArray;
-          }
-
-          const monthNames = [
-            "Январь",
-            "Февраль",
-            "Март",
-            "Апрель",
-            "Май",
-            "Июнь",
-            "Июль",
-            "Август",
-            "Сентябрь",
-            "Октябрь",
-            "Ноябрь",
-            "Декабрь",
-          ];
-          const monthlyCounts = Array(12).fill(0);
-          let hasData = false;
-
-          if (events && events.length > 0) {
-            events.forEach((event) => {
-              // Бэкенд использует поле starts_at вместо date
-              const dateStr = event.starts_at || event.date;
-              if (dateStr) {
-                const eventDate = new Date(dateStr);
-                if (eventDate.getFullYear() == selectedYear) {
-                  const month = eventDate.getMonth();
-                  monthlyCounts[month]++;
-                  hasData = true;
-                }
-              }
-            });
-          }
-
-          if (!hasData) {
-            resultDiv.innerHTML = `<p>Нет событий за ${selectedYear} год в базе данных.</p>`;
-            return;
-          }
-
-          let maxCount = -1;
-          let minCount = Infinity;
-
-          monthlyCounts.forEach((count) => {
-            if (count > maxCount) maxCount = count;
-            if (count < minCount) minCount = count;
-          });
-
-          let tableHtml = `<h3>Результаты за ${selectedYear} год:</h3>`;
-          tableHtml += `<table><tr><th>Месяц</th><th>Количество событий</th></tr>`;
-
-          for (let i = 0; i < 12; i++) {
-            let className = "";
-            if (monthlyCounts[i] === maxCount && maxCount !== minCount)
-              className = "max-activity";
-            else if (monthlyCounts[i] === minCount && maxCount !== minCount)
-              className = "min-activity";
-
-            tableHtml += `<tr class="${className}"><td>${monthNames[i]}</td><td>${monthlyCounts[i]}</td></tr>`;
-          }
-          tableHtml += `</table>`;
-          tableHtml += `<p><span style="color:#155724; font-weight:bold;">■</span> Зеленый — максимум. <span style="color:#721c24; font-weight:bold;">■</span> Красный — минимум.</p>`;
-
-          resultDiv.innerHTML = tableHtml;
-        } catch (error) {
-          resultDiv.innerHTML = `<p style="color:red;">Ошибка обработки данных: ${error.message}</p>`;
-        }
-      }
-    </script>
   </body>
 </html>

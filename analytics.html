@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Аналитика активности</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        margin: 10px;
+        background-color: white;
+        color: #2f3640;
+      }
+      .block {
+        background: white;
+        padding: 20px;
+        border-radius: 6px;
+        border: 1px solid #dcdde1;
+      }
+      h2 {
+        margin-top: 0;
+        color: #2e86de;
+        border-bottom: 2px solid #f1f2f6;
+        padding-bottom: 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+      }
+      th,
+      td {
+        border: 1px solid #dcdde1;
+        padding: 10px;
+        text-align: left;
+      }
+      th {
+        background-color: #f5f6fa;
+      }
+      .max-activity {
+        background-color: #c8e6c9 !important;
+        color: #254d26;
+        font-weight: bold;
+      }
+      .min-activity {
+        background-color: #ffcdd2 !important;
+        color: #611a1a;
+        font-weight: bold;
+      }
+      .inline-box {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+      }
+      select,
+      button {
+        padding: 10px;
+        border: 1px solid #c8d6e5;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      button {
+        background-color: #2e86de;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      button:hover {
+        background-color: #246ebd;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="block">
+      <h2>📊 Блок 1: Аналитика активности по месяцам (Вариант 41)</h2>
+      <div class="inline-box">
+        <select id="yearSelect">
+          <option value="2026">2026 год</option>
+          <option value="2025">2025 год</option>
+          <option value="2024">2024 год</option>
+        </select>
+        <button onclick="calculateMonthlyActivity()">
+          Рассчитать активность
+        </button>
+      </div>
+      <div id="tableResult"></div>
+    </div>
+
+    <script>
+      async function calculateMonthlyActivity() {
+        const targetYear = document.getElementById("yearSelect").value;
+        const resultDiv = document.getElementById("tableResult");
+        resultDiv.innerHTML = "Запрос к базе данных...";
+
+        try {
+          const response = await fetch("/api/v1/events");
+          if (!response.ok) throw new Error("Ошибка чтения данных из бэкенда");
+
+          const data = await response.json();
+          console.log("Ответ от бэкенда:", data); // Для отладки в консоли браузера
+
+          // Умный поиск массива событий в ответе бэкенда
+          let events = [];
+          if (Array.isArray(data)) {
+            events = data;
+          } else if (data && Array.isArray(data.items)) {
+            events = data.items;
+          } else if (data && data.data && Array.isArray(data.data.items)) {
+            events = data.data.items;
+          } else if (data && typeof data === "object") {
+            // Рекурсивный поиск первого попавшегося массива в ответе
+            const findArray = (obj) => {
+              for (let key in obj) {
+                if (Array.isArray(obj[key])) return obj[key];
+                if (obj[key] && typeof obj[key] === "object") {
+                  let res = findArray(obj[key]);
+                  if (res) return res;
+                }
+              }
+              return null;
+            };
+            events = findArray(data) || [];
+          }
+
+          const monthNames = [
+            "Январь",
+            "Февраль",
+            "Март",
+            "Апрель",
+            "Май",
+            "Июнь",
+            "Июль",
+            "Август",
+            "Сентябрь",
+            "Октябрь",
+            "Ноябрь",
+            "Декабрь",
+          ];
+          const counts = Array(12).fill(0);
+          let hasRecords = false;
+
+          events.forEach((event) => {
+            const dateField = event.starts_at || event.date;
+            if (dateField) {
+              const eDate = new Date(dateField);
+              if (eDate.getFullYear() == targetYear) {
+                counts[eDate.getMonth()]++;
+                hasRecords = true;
+              }
+            }
+          });
+
+          if (!hasRecords) {
+            resultDiv.innerHTML = `<p>База данных не содержит событий за ${targetYear} год.</p>`;
+            return;
+          }
+
+          // Вычисляем максимальное и минимальное значение активности
+          let maxVal = -1;
+          let minVal = Infinity;
+          counts.forEach((c) => {
+            if (c > maxVal) maxVal = c;
+            if (c < minVal) minVal = c;
+          });
+
+          // Генерируем HTML-таблицу с подсветкой экстремумов
+          let html = `<h3>Анализ за ${targetYear} год:</h3><table><tr><th>Месяц</th><th>Количество мероприятий</th></tr>`;
+          for (let i = 0; i < 12; i++) {
+            let rowClass = "";
+            if (counts[i] === maxVal && maxVal !== minVal)
+              rowClass = "max-activity";
+            else if (counts[i] === minVal && maxVal !== minVal)
+              rowClass = "min-activity";
+
+            html += `<tr class="${rowClass}"><td>${monthNames[i]}</td><td>${counts[i]}</td></tr>`;
+          }
+          html += `</table><p><span style="color:#254d26; font-weight:bold;">■</span> Зеленый — максимум. <span style="color:#611a1a; font-weight:bold;">■</span> Красный — минимум.</p>`;
+          resultDiv.innerHTML = html;
+        } catch (error) {
+          resultDiv.innerHTML = `<p style="color:red;">Ошибка аналитики: ${error.message}</p>`;
+        }
+      }
+    </script>
+  </body>
+</html>
